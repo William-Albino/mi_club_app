@@ -1,0 +1,253 @@
+import React, { useState } from 'react';
+import { Member } from './types/member';
+import { generateId } from './utils/memberData';
+import { Layout } from './components/Layout';
+import { Dashboard } from './components/Dashboard';
+import { MemberForm } from './components/MemberForm';
+import { MemberProfile } from './components/MemberProfile';
+import { MemberSearch } from './components/MemberSearch';
+import { DeactivationModal } from './components/DeactivationModal';
+
+type ViewType = 'dashboard' | 'add' | 'edit' | 'view' | 'search' | 'settings';
+
+function App() {
+  const [currentView, setCurrentView] = useState<ViewType>('dashboard');
+  const [selectedMember, setSelectedMember] = useState<Member | null>(null);
+  const [showDeactivationModal, setShowDeactivationModal] = useState(false);
+  const [memberToDeactivate, setMemberToDeactivate] = useState<Member | null>(null);
+  
+  // Sample data for demonstration
+  const [members, setMembers] = useState<Member[]>([
+    {
+      id: '1',
+      firstName: 'Juan Carlos',
+      lastName: 'González',
+      dni: '12345678',
+      birthDate: '1985-03-15',
+      phone: '+54 11 1234-5678',
+      email: 'juan.gonzalez@email.com',
+      address: 'Av. Corrientes 1234, CABA',
+      medicalClearance: true,
+      medicalHistory: [
+        {
+          id: '1',
+          date: '2024-01-15',
+          observations: 'Apto físico completo. Sin restricciones para actividad deportiva.',
+          attachments: [],
+          createdBy: 'Dr. Martínez'
+        }
+      ],
+      emergencyContact: {
+        firstName: 'María',
+        lastName: 'González',
+        relationship: 'Esposa',
+        phone: '+54 11 9876-5432'
+      },
+      status: 'active',
+      statusHistory: [
+        {
+          id: '1',
+          previousStatus: 'pending',
+          newStatus: 'active',
+          date: '2024-01-20',
+          reason: 'Completó documentación y apto médico',
+          changedBy: 'Admin'
+        }
+      ],
+      createdAt: '2024-01-10',
+      updatedAt: '2024-01-20'
+    },
+    {
+      id: '2',
+      firstName: 'Ana',
+      lastName: 'Rodríguez',
+      dni: '87654321',
+      birthDate: '1990-07-22',
+      phone: '+54 11 2468-1357',
+      email: 'ana.rodriguez@email.com',
+      address: 'Belgrano 567, San Martín',
+      medicalClearance: false,
+      medicalHistory: [],
+      emergencyContact: {
+        firstName: 'Carlos',
+        lastName: 'Rodríguez',
+        relationship: 'Padre',
+        phone: '+54 11 1357-2468'
+      },
+      status: 'pending',
+      statusHistory: [],
+      createdAt: '2024-01-25',
+      updatedAt: '2024-01-25'
+    }
+  ]);
+
+  const handleSaveMember = (member: Member) => {
+    setMembers(prev => {
+      const existingIndex = prev.findIndex(m => m.id === member.id);
+      if (existingIndex >= 0) {
+        const updated = [...prev];
+        updated[existingIndex] = member;
+        return updated;
+      } else {
+        return [...prev, member];
+      }
+    });
+    
+    setCurrentView('dashboard');
+    setSelectedMember(null);
+  };
+
+  const handleViewMember = (member: Member) => {
+    setSelectedMember(member);
+    setCurrentView('view');
+  };
+
+  const handleEditMember = (member: Member) => {
+    setSelectedMember(member);
+    setCurrentView('edit');
+  };
+
+  const handleDeactivateMember = (member: Member) => {
+    setMemberToDeactivate(member);
+    setShowDeactivationModal(true);
+  };
+
+  const confirmDeactivation = (reason: string) => {
+    if (!memberToDeactivate) return;
+    
+    const now = new Date().toISOString();
+    const updatedMember: Member = {
+      ...memberToDeactivate,
+      status: 'inactive',
+      deactivatedAt: now,
+      deactivationReason: reason,
+      deactivatedBy: 'Admin', // En producción sería el usuario logueado
+      updatedAt: now,
+      statusHistory: [
+        ...memberToDeactivate.statusHistory,
+        {
+          id: generateId(),
+          previousStatus: memberToDeactivate.status,
+          newStatus: 'inactive',
+          date: now,
+          reason,
+          changedBy: 'Admin'
+        }
+      ]
+    };
+
+    setMembers(prev => 
+      prev.map(m => m.id === memberToDeactivate.id ? updatedMember : m)
+    );
+
+    setShowDeactivationModal(false);
+    setMemberToDeactivate(null);
+  };
+
+  const handleAddNewMember = () => {
+    setSelectedMember(null);
+    setCurrentView('add');
+  };
+
+  const handleBackToDashboard = () => {
+    setCurrentView('dashboard');
+    setSelectedMember(null);
+  };
+
+  const handleViewChange = (view: string) => {
+    setCurrentView(view as ViewType);
+    setSelectedMember(null);
+  };
+
+  const renderCurrentView = () => {
+    switch (currentView) {
+      case 'dashboard':
+        return (
+          <Dashboard
+            members={members}
+            onView={handleViewMember}
+            onEdit={handleEditMember}
+            onDeactivate={handleDeactivateMember}
+            onAddNew={handleAddNewMember}
+          />
+        );
+      
+      case 'add':
+        return (
+          <MemberForm
+            onSave={handleSaveMember}
+            onCancel={handleBackToDashboard}
+            isEdit={false}
+          />
+        );
+      
+      case 'edit':
+        return selectedMember ? (
+          <MemberForm
+            member={selectedMember}
+            onSave={handleSaveMember}
+            onCancel={handleBackToDashboard}
+            isEdit={true}
+          />
+        ) : null;
+      
+      case 'view':
+        return selectedMember ? (
+          <MemberProfile
+            member={selectedMember}
+            onBack={handleBackToDashboard}
+            onEdit={handleEditMember}
+            onDeactivate={handleDeactivateMember}
+          />
+        ) : null;
+      
+      case 'search':
+        return (
+          <MemberSearch
+            members={members}
+            onView={handleViewMember}
+            onEdit={handleEditMember}
+            onDeactivate={handleDeactivateMember}
+          />
+        );
+      
+      case 'settings':
+        return (
+          <div className="max-w-4xl mx-auto">
+            <div className="bg-white rounded-lg shadow-lg p-8">
+              <h1 className="text-2xl font-bold text-gray-900 mb-4">
+                Configuración del Sistema
+              </h1>
+              <p className="text-gray-600">
+                Funcionalidad de configuración en desarrollo...
+              </p>
+            </div>
+          </div>
+        );
+      
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100">
+      <Layout currentView={currentView} onViewChange={handleViewChange}>
+        {renderCurrentView()}
+      </Layout>
+
+      {showDeactivationModal && memberToDeactivate && (
+        <DeactivationModal
+          member={memberToDeactivate}
+          onConfirm={confirmDeactivation}
+          onCancel={() => {
+            setShowDeactivationModal(false);
+            setMemberToDeactivate(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+export default App;

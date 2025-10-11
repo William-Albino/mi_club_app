@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Member, MemberFilters } from '../types/member';
-import { Search, Filter, X } from 'lucide-react';
+import { Search, Filter, X, Users } from 'lucide-react';
 import { getStatusLabel } from '../utils/memberData';
 import { MemberCard } from './MemberCard';
 
@@ -9,13 +9,15 @@ interface MemberSearchProps {
   onView: (member: Member) => void;
   onEdit: (member: Member) => void;
   onDeactivate: (member: Member) => void;
+  onDelete: (memberId: string) => void;
 }
 
 export const MemberSearch: React.FC<MemberSearchProps> = ({
   members,
   onView,
   onEdit,
-  onDeactivate
+  onDeactivate,
+  onDelete
 }) => {
   const [filters, setFilters] = useState<MemberFilters>({
     search: '',
@@ -181,6 +183,7 @@ export const MemberSearch: React.FC<MemberSearchProps> = ({
               onView={onView}
               onEdit={onEdit}
               onDeactivate={onDeactivate}
+              onDelete={onDelete}
             />
           ))}
         </div>

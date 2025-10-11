@@ -1,6 +1,5 @@
 export interface Member {
   id: string;
-  // Datos personales
   firstName: string;
   lastName: string;
   dni: string;
@@ -8,15 +7,9 @@ export interface Member {
   phone: string;
   email: string;
   address: string;
-  
-  // Información médica
   medicalClearance: boolean;
   medicalHistory: MedicalRecord[];
-  
-  // Contacto de emergencia
   emergencyContact: EmergencyContact;
-  
-  // Estado y fechas
   status: MemberStatus;
   statusHistory: StatusChange[];
   createdAt: string;

@@ -58,7 +58,7 @@ export const MemberForm: React.FC<MemberFormProps> = ({
       date: new Date().toISOString(),
       observations: medicalObservation,
       attachments: [],
-      createdBy: 'Admin' // En producción sería el usuario logueado
+      createdBy: 'Admin'
     };
 
     setFormData(prev => ({
@@ -74,8 +74,9 @@ export const MemberForm: React.FC<MemberFormProps> = ({
     
     const now = new Date().toISOString();
     const memberData: Member = {
+      ...createEmptyMember(),
       ...formData,
-      id: formData.id || generateId(),
+      id: formData.id || '',
       firstName: formData.firstName!,
       lastName: formData.lastName!,
       dni: formData.dni!,
@@ -83,13 +84,10 @@ export const MemberForm: React.FC<MemberFormProps> = ({
       phone: formData.phone!,
       email: formData.email!,
       address: formData.address!,
-      medicalClearance: formData.medicalClearance || false,
-      medicalHistory: formData.medicalHistory || [],
       emergencyContact: formData.emergencyContact!,
       status: formData.status! as MemberStatus,
-      statusHistory: formData.statusHistory || [],
-      createdAt: formData.createdAt || now,
-      updatedAt: now
+      updatedAt: now,
+      createdAt: formData.createdAt || now
     };
 
     onSave(memberData);
@@ -125,7 +123,6 @@ export const MemberForm: React.FC<MemberFormProps> = ({
         </div>
 
         <form id="member-form" onSubmit={handleSubmit} className="space-y-8">
-          {/* Datos Personales */}
           <div className="bg-gradient-to-r from-blue-50 to-indigo-50 p-8 rounded-2xl border border-blue-100">
             <h3 className="text-xl font-bold text-gray-900 mb-6 bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
               Datos Personales
@@ -249,7 +246,6 @@ export const MemberForm: React.FC<MemberFormProps> = ({
             </div>
           </div>
 
-          {/* Contacto de Emergencia */}
           <div className="bg-gradient-to-r from-green-50 to-emerald-50 p-8 rounded-2xl border border-green-100">
             <h3 className="text-xl font-bold text-gray-900 mb-6 bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
               Contacto de Emergencia
@@ -315,7 +311,6 @@ export const MemberForm: React.FC<MemberFormProps> = ({
             </div>
           </div>
 
-          {/* Información Médica */}
           <div className="bg-gradient-to-r from-purple-50 to-pink-50 p-8 rounded-2xl border border-purple-100">
             <h3 className="text-xl font-bold text-gray-900 mb-6 bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
               Información Médica
@@ -336,7 +331,6 @@ export const MemberForm: React.FC<MemberFormProps> = ({
               </label>
             </div>
 
-            {/* Historial Médico */}
             <div className="mt-6">
               <h4 className="text-lg font-bold text-gray-800 mb-4">
                 Historial Médico

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Member } from './types/member';
 import { generateId } from './utils/memberData';
 import { Layout } from './components/Layout';
@@ -7,17 +7,9 @@ import { MemberForm } from './components/MemberForm';
 import { MemberProfile } from './components/MemberProfile';
 import { MemberSearch } from './components/MemberSearch';
 import { DeactivationModal } from './components/DeactivationModal';
+import { SuccessModal } from './components/SuccessModal';
 
-type ViewType = 'dashboard' | 'add' | 'edit' | 'view' | 'search' | 'settings';
-
-function App() {
-  const [currentView, setCurrentView] = useState<ViewType>('dashboard');
-  const [selectedMember, setSelectedMember] = useState<Member | null>(null);
-  const [showDeactivationModal, setShowDeactivationModal] = useState(false);
-  const [memberToDeactivate, setMemberToDeactivate] = useState<Member | null>(null);
-  
-  // Sample data for demonstration
-  const [members, setMembers] = useState<Member[]>([
+const initialMembers: Member[] = [
     {
       id: '1',
       firstName: 'Juan Carlos',
@@ -28,15 +20,7 @@ function App() {
       email: 'juan.gonzalez@email.com',
       address: 'Av. Corrientes 1234, CABA',
       medicalClearance: true,
-      medicalHistory: [
-        {
-          id: '1',
-          date: '2024-01-15',
-          observations: 'Apto físico completo. Sin restricciones para actividad deportiva.',
-          attachments: [],
-          createdBy: 'Dr. Martínez'
-        }
-      ],
+      medicalHistory: [],
       emergencyContact: {
         firstName: 'María',
         lastName: 'González',
@@ -44,16 +28,7 @@ function App() {
         phone: '+54 11 9876-5432'
       },
       status: 'active',
-      statusHistory: [
-        {
-          id: '1',
-          previousStatus: 'pending',
-          newStatus: 'active',
-          date: '2024-01-20',
-          reason: 'Completó documentación y apto médico',
-          changedBy: 'Admin'
-        }
-      ],
+      statusHistory: [],
       createdAt: '2024-01-10',
       updatedAt: '2024-01-20'
     },
@@ -79,20 +54,54 @@ function App() {
       createdAt: '2024-01-25',
       updatedAt: '2024-01-25'
     }
-  ]);
+];
+
+type ViewType = 'dashboard' | 'add' | 'edit' | 'view' | 'search' | 'settings';
+
+function App() {
+  const [currentView, setCurrentView] = useState<ViewType>('dashboard');
+  const [selectedMember, setSelectedMember] = useState<Member | null>(null);
+  const [showDeactivationModal, setShowDeactivationModal] = useState(false);
+  const [memberToDeactivate, setMemberToDeactivate] = useState<Member | null>(null);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+
+  const [members, setMembers] = useState<Member[]>(() => {
+    try {
+      const savedMembers = localStorage.getItem('miClubAppMembers');
+      return savedMembers ? JSON.parse(savedMembers) : initialMembers;
+    } catch (error) {
+      console.error("Error loading members from localStorage", error);
+      return initialMembers;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('miClubAppMembers', JSON.stringify(members));
+    } catch (error) {
+      console.error("Error saving members to localStorage", error);
+    }
+  }, [members]);
 
   const handleSaveMember = (member: Member) => {
     setMembers(prev => {
-      const existingIndex = prev.findIndex(m => m.id === member.id);
-      if (existingIndex >= 0) {
-        const updated = [...prev];
-        updated[existingIndex] = member;
-        return updated;
-      } else {
-        return [...prev, member];
+      if (member.id) {
+        const existingIndex = prev.findIndex(m => m.id === member.id);
+        if (existingIndex >= 0) {
+          const updated = [...prev];
+          updated[existingIndex] = { ...member, updatedAt: new Date().toISOString() };
+          return updated;
+        }
       }
+      const newMember = {
+        ...member,
+        id: generateId(),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+      return [...prev, newMember];
     });
-    
+    setShowSuccessModal(true);
     setCurrentView('dashboard');
     setSelectedMember(null);
   };
@@ -114,14 +123,13 @@ function App() {
 
   const confirmDeactivation = (reason: string) => {
     if (!memberToDeactivate) return;
-    
     const now = new Date().toISOString();
     const updatedMember: Member = {
       ...memberToDeactivate,
       status: 'inactive',
       deactivatedAt: now,
       deactivationReason: reason,
-      deactivatedBy: 'Admin', // En producción sería el usuario logueado
+      deactivatedBy: 'Admin',
       updatedAt: now,
       statusHistory: [
         ...memberToDeactivate.statusHistory,
@@ -135,11 +143,7 @@ function App() {
         }
       ]
     };
-
-    setMembers(prev => 
-      prev.map(m => m.id === memberToDeactivate.id ? updatedMember : m)
-    );
-
+    setMembers(prev => prev.map(m => m.id === memberToDeactivate.id ? updatedMember : m));
     setShowDeactivationModal(false);
     setMemberToDeactivate(null);
   };
@@ -171,7 +175,6 @@ function App() {
             onAddNew={handleAddNewMember}
           />
         );
-      
       case 'add':
         return (
           <MemberForm
@@ -180,7 +183,6 @@ function App() {
             isEdit={false}
           />
         );
-      
       case 'edit':
         return selectedMember ? (
           <MemberForm
@@ -190,7 +192,6 @@ function App() {
             isEdit={true}
           />
         ) : null;
-      
       case 'view':
         return selectedMember ? (
           <MemberProfile
@@ -200,7 +201,6 @@ function App() {
             onDeactivate={handleDeactivateMember}
           />
         ) : null;
-      
       case 'search':
         return (
           <MemberSearch
@@ -210,7 +210,6 @@ function App() {
             onDeactivate={handleDeactivateMember}
           />
         );
-      
       case 'settings':
         return (
           <div className="max-w-4xl mx-auto">
@@ -224,7 +223,6 @@ function App() {
             </div>
           </div>
         );
-      
       default:
         return null;
     }
@@ -244,6 +242,13 @@ function App() {
             setShowDeactivationModal(false);
             setMemberToDeactivate(null);
           }}
+        />
+      )}
+
+      {showSuccessModal && (
+        <SuccessModal
+          message="El socio ha sido guardado con éxito."
+          onClose={() => setShowSuccessModal(false)}
         />
       )}
     </div>

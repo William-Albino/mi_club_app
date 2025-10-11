@@ -1,5 +1,9 @@
 import { Member, MemberStatus } from '../types/member';
 
+export const generateId = (): string => {
+  return Math.random().toString(36).substr(2, 9);
+};
+
 export const createEmptyMember = (): Partial<Member> => ({
   firstName: '',
   lastName: '',
@@ -16,33 +20,46 @@ export const createEmptyMember = (): Partial<Member> => ({
     relationship: '',
     phone: ''
   },
-  status: 'pending' as MemberStatus
+  status: 'pending',
+  statusHistory: [],
 });
 
-export const generateId = (): string => {
-  return Math.random().toString(36).substr(2, 9);
-};
-
 export const formatDate = (dateString: string): string => {
-  return new Date(dateString).toLocaleDateString('es-ES');
+  if (!dateString) return 'N/A';
+  const date = new Date(dateString);
+  return date.toLocaleDateString('es-ES', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
 };
 
 export const getStatusColor = (status: MemberStatus): string => {
-  const colors = {
-    active: 'bg-gradient-to-r from-green-100 to-emerald-100 text-green-800 border border-green-200',
-    inactive: 'bg-gradient-to-r from-gray-100 to-slate-100 text-gray-800 border border-gray-200',
-    suspended: 'bg-gradient-to-r from-red-100 to-rose-100 text-red-800 border border-red-200',
-    pending: 'bg-gradient-to-r from-yellow-100 to-orange-100 text-yellow-800 border border-yellow-200'
-  };
-  return colors[status];
+  switch (status) {
+    case 'active':
+      return 'bg-green-100 text-green-800';
+    case 'pending':
+      return 'bg-amber-100 text-amber-800';
+    case 'inactive':
+      return 'bg-slate-100 text-slate-800';
+    case 'suspended':
+      return 'bg-red-100 text-red-800';
+    default:
+      return 'bg-gray-100 text-gray-800';
+  }
 };
 
 export const getStatusLabel = (status: MemberStatus): string => {
-  const labels = {
-    active: 'Activo',
-    inactive: 'Inactivo',
-    suspended: 'Suspendido',
-    pending: 'Pendiente'
-  };
-  return labels[status];
+  switch (status) {
+    case 'active':
+      return 'Activo';
+    case 'pending':
+      return 'Pendiente';
+    case 'inactive':
+      return 'Inactivo';
+    case 'suspended':
+      return 'Suspendido';
+    default:
+      return 'Desconocido';
+  }
 };
